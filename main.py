@@ -5,11 +5,14 @@ import os
 import gc
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime
+from pathlib import Path
 import shutil
+from typing import Literal
 
 # Third-party Libraries
 from fastapi import (
     FastAPI,
+    HTTPException,
     Response,
     WebSocket,
     WebSocketDisconnect,
@@ -17,6 +20,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from starlette.responses import FileResponse
 from starlette.websockets import WebSocketState
 from torch import device
 import av
@@ -37,6 +41,7 @@ from backend.resourcesManagement import (
     inverse_file_status,
 )
 from backend.modelsProcessing import TranslationPipeline
+from backend.mediaPreview import create_browser_preview
 
 logger = logging.getLogger(__name__)
 
@@ -147,9 +152,35 @@ async def save_project(body: SaveProject, response: Response):
 
 @app.post("/get/project")
 async def get_project_by_id(body: ProjectId, response: Response):
+    project_name = ""
+    file_list = []
+    final_output_path = None
 
     try:
-        return fetch_record(row_id=body.project_id)
+        record = fetch_record(row_id=body.project_id)["UM"]
+
+        if record:
+            project_name = record.get("project_name", "")
+
+            if project_name:
+                project_dir = os.path.join(app_data_path, "projects", project_name)
+
+                file_list = os.listdir(project_dir)
+                final_output = False
+
+                for n in file_list:
+                    if n == "output_video.mp4":
+                        final_output = True
+
+                if final_output:
+                    final_output_path = os.path.join(project_dir, "output_video.mp4")
+
+        return {
+            "CM": f"Data loaded successfully for id: {body.project_id}",
+            "UM": record,
+            "files_list": file_list,
+            "output_file": final_output_path,
+        }
 
     except ValueError as e:
         logger.exception(e)
@@ -166,6 +197,68 @@ async def get_project_by_id(body: ProjectId, response: Response):
             "CM": f"Failed to load data for id: {body.project_id}: {e}",
             "UM": "Failed to load data.",
         }
+
+
+async def get_project_media_preview(
+    project_id: int, media_kind: Literal["input", "output"]
+) -> tuple[Path, str]:
+    try:
+        project = fetch_record(row_id=project_id)["UM"]
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail="Project not found.") from error
+
+    if media_kind == "output":
+        project_name = project.get("project_name")
+        source_path = (
+            Path(app_data_path) / "projects" / project_name / "output_video.mp4"
+            if project_name
+            else None
+        )
+    else:
+        source_path = project.get("input_video")
+
+    if not source_path or not os.path.isfile(source_path):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Project {media_kind} media was not found.",
+        )
+
+    try:
+        preview_path, media_type = await asyncio.to_thread(
+            create_browser_preview, source_path
+        )
+    except (av.error.FFmpegError, OSError, ValueError) as error:
+        logger.exception(
+            "Unable to prepare %s media preview for project %s",
+            media_kind,
+            project_id,
+        )
+        raise HTTPException(
+            status_code=415,
+            detail=f"Unable to prepare this media for playback: {error}",
+        ) from error
+
+    return preview_path, media_type
+
+
+@app.get("/project/{project_id}/media-preview/{media_kind}/prepare")
+async def prepare_project_media_preview(
+    project_id: int, media_kind: Literal["input", "output"]
+):
+    _, media_type = await get_project_media_preview(project_id, media_kind)
+    return {"ready": True, "media_type": media_type}
+
+
+@app.get("/project/{project_id}/media-preview/{media_kind}")
+async def stream_project_media_preview(
+    project_id: int, media_kind: Literal["input", "output"]
+):
+    preview_path, media_type = await get_project_media_preview(project_id, media_kind)
+    return FileResponse(
+        preview_path,
+        media_type=media_type,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.post("/project/update")
