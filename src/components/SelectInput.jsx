@@ -106,7 +106,12 @@ export default function SelectInput({ portNumber, project_id, Input_file, setDis
                 <button onClick={() => setProjectRemovingWarr(true)}>Delete project</button>
             </div>
 
-            <InputOutputPreviewSection />
+            <InputOutputPreviewSection
+                InputFilePath={Input_file}
+                OutputFilePath={null}
+                projectId={project_id}
+                portNumber={portNumber}
+            />
             <ProjectFilesPreviewSection />
             <Translation Input_file={Input_file} project_id={project_id} setRefTrigger={setRefTrigger} />
             <ExportOutput />
