@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 
 // component
 import { Translation } from "./TranslationPipeline";
+import { InputOutputPreviewSection, ProjectFilesPreviewSection } from "./PreviewSections";
+import ExportOutput from "./ExportDownload";
 
 export default function SelectInput({ portNumber, project_id, Input_file, setDisplayMessage, setRefTrigger, setIsUpdate }) {
 
@@ -95,13 +97,19 @@ export default function SelectInput({ portNumber, project_id, Input_file, setDis
                 </div>
             )}
 
-            <p>Input Video: {Input_file || "Not selected"}</p>
-            <Translation Input_file={Input_file} project_id={project_id} setRefTrigger={setRefTrigger}/>
-            <button onClick={() => setUpdateProcessMenager("wantUpdate")}>
-                {Input_file ? "Update File" : "Select File"}
-            </button>
+            <div>
+                <p>Input Video: {Input_file || "Not selected"}</p>
+                <button onClick={() => setUpdateProcessMenager("wantUpdate")}>
+                    {Input_file ? "Update File" : "Select File"}
+                </button>
 
-            <button onClick={() => setProjectRemovingWarr(true)}>Delete project</button>
+                <button onClick={() => setProjectRemovingWarr(true)}>Delete project</button>
+            </div>
+
+            <InputOutputPreviewSection />
+            <ProjectFilesPreviewSection />
+            <Translation Input_file={Input_file} project_id={project_id} setRefTrigger={setRefTrigger} />
+            <ExportOutput />
         </div>
     );
 }

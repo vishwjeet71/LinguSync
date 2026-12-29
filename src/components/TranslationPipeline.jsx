@@ -16,7 +16,7 @@ function Translation({ Input_file, project_id, setRefTrigger }) {
         return (
             <div>
                 <div>
-                    <label>Choose your video language:</label>
+                    <label>Source Language:</label>
                     <select value={sourceLang} onChange={(e) => setSourceLang(e.target.value)}>
                         <option value={"hindi"}>Hindi</option>
                         <option value={"english"}>English</option>
@@ -30,7 +30,7 @@ function Translation({ Input_file, project_id, setRefTrigger }) {
                     </select>
                 </div>
                 <div>
-                    <label>Choose Targeted Language:</label>
+                    <label>Target Language:</label>
                     <select value={targetedLang} onChange={(e) => setTargetedLang(e.target.value)}>
                         <option value={"english"}>English</option>
                         <option value={"chinese"}>Chinese</option>
