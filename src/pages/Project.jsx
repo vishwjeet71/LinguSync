@@ -13,6 +13,8 @@ export default function Project() {
     const { id } = useParams();
     const { portNumber, setDisplayMessage } = useProjectContext();
     const [projectData, setProjectData] = useState("");
+    const [filesList, setFilesList] = useState([]);
+    const [outputFile, setOutputFile] = useState("");
     const navigate = useNavigate();
     const [refTrigger, setRefTrigger] = useState(0);
 
@@ -34,6 +36,8 @@ export default function Project() {
 
                     console.log(response_data.CM);
                     setProjectData(response_data.UM);
+                    setFilesList(response_data.files_list);
+                    setOutputFile(response_data.output_file);
                     setDisplayMessage("Project Load successfully!");
 
                 } else {
@@ -86,7 +90,9 @@ export default function Project() {
                     project_id={id}
                     Input_file={projectData.input_video}
                     setDisplayMessage={setDisplayMessage}
-                    setRefTrigger={setRefTrigger} />
+                    setRefTrigger={setRefTrigger}
+                    filesList={filesList}
+                    outputFile={outputFile} />
             </div>
             <div>
                 {projectData.processing_id ? <TrackTranslationProcess

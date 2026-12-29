@@ -9,7 +9,7 @@ import { Translation } from "./TranslationPipeline";
 import { InputOutputPreviewSection, ProjectFilesPreviewSection } from "./PreviewSections";
 import ExportOutput from "./ExportDownload";
 
-export default function SelectInput({ portNumber, project_id, Input_file, setDisplayMessage, setRefTrigger, setIsUpdate }) {
+export default function SelectInput({ portNumber, project_id, Input_file, setDisplayMessage, setRefTrigger, setIsUpdate, filesList, outputFile }) {
 
     const [updateProcessMenager, setUpdateProcessMenager] = useState("default");
     const [warrMessage, setWarrMessage] = useState(false);
@@ -108,11 +108,11 @@ export default function SelectInput({ portNumber, project_id, Input_file, setDis
 
             <InputOutputPreviewSection
                 InputFilePath={Input_file}
-                OutputFilePath={null}
+                OutputFilePath={outputFile}
                 projectId={project_id}
                 portNumber={portNumber}
             />
-            <ProjectFilesPreviewSection />
+            <ProjectFilesPreviewSection filesList={filesList} />
             <Translation Input_file={Input_file} project_id={project_id} setRefTrigger={setRefTrigger} />
             <ExportOutput />
         </div>
