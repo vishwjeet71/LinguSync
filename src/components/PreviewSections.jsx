@@ -50,10 +50,7 @@ function MediaBox({ label, filePath, kind, previewUrl }) {
       {!src ? (
         !errorMsg && <p className="media-preview-status">Preparing media for playback...</p>
       ) : kind === "video" ? (
-        <div
-          className="media-preview-player"
-          style={{ aspectRatio: "16 / 9", width: "100%", background: "#000", overflow: "hidden" }}
-        >
+        <div className="media-preview-player" style={{ aspectRatio: "16 / 9" }}>
           <video
             key={src}
             src={src}
@@ -62,7 +59,6 @@ function MediaBox({ label, filePath, kind, previewUrl }) {
             onLoadedMetadata={() => setErrorMsg("")}
             onError={handleError}
             playsInline
-            style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }}
           />
         </div>
       ) : (
@@ -73,11 +69,19 @@ function MediaBox({ label, filePath, kind, previewUrl }) {
           preload="metadata"
           onLoadedMetadata={() => setErrorMsg("")}
           onError={handleError}
-          style={{ width: "100%" }}
         />
       )}
 
       {errorMsg && <p className="media-preview-error">{errorMsg}</p>}
+    </section>
+  );
+}
+
+function PendingMediaBox({ label }) {
+  return (
+    <section className="media-preview-card">
+      <h3 className="media-preview-title">{label}</h3>
+      <p className="media-preview-status">The translated preview will appear here when processing is complete.</p>
     </section>
   );
 }
@@ -114,13 +118,15 @@ function InputOutputPreviewSection({
         kind={kind}
         previewUrl={inputPreviewUrl}
       />
-      {OutputFilePath && (
+      {OutputFilePath ? (
         <MediaBox
           label={outputKind === "video" ? "Translated Output" : "Translated Audio"}
           filePath={OutputFilePath}
           kind={outputKind}
           previewUrl={outputPreviewUrl}
         />
+      ) : (
+        <PendingMediaBox label="Translated Output" />
       )}
     </div>
   );
@@ -169,7 +175,7 @@ const FILE_METADATA = {
 function FileKindIcon({ kind }) {
   if (kind === "audio") {
     return (
-      <svg className="h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M9 18V5l12-2v13" />
         <circle cx="6" cy="18" r="3" />
         <circle cx="18" cy="16" r="3" />
@@ -178,21 +184,21 @@ function FileKindIcon({ kind }) {
   }
   if (kind === "waveform") {
     return (
-      <svg className="h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M4 12h2M9 7v10M14 4v16M19 9v6" strokeLinecap="round" />
       </svg>
     );
   }
   if (kind === "video") {
     return (
-      <svg className="h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="M10 9l5 3-5 3V9z" />
       </svg>
     );
   }
   return (
-    <svg className="h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
       <path d="M14 3v6h6M8 13h8M8 17h5" />
     </svg>
@@ -201,12 +207,13 @@ function FileKindIcon({ kind }) {
 
 function ProjectFilesPreviewSection({ filesList = [] }) {
   return (
-    <section className="rounded-xl bg-[#0d131a] p-5 text-slate-100">
-      <h2 className="mb-4 text-lg font-semibold tracking-tight text-slate-100">
+    <section className="project-files-card">
+      <h2>
         Project Files &amp; Generated Outputs
       </h2>
 
-      <ul className="space-y-3">
+      {filesList.length > 0 ? (
+      <ul className="project-files-list">
         {filesList.map((fileName) => {
           const meta = FILE_METADATA[fileName] ?? {
             type: "Generated",
@@ -220,37 +227,24 @@ function ProjectFilesPreviewSection({ filesList = [] }) {
           return (
             <li
               key={fileName}
-              className="flex items-start gap-3.5 rounded-xl border border-slate-800 bg-[#131b24] px-4 py-3.5"
+              className="project-file-row"
             >
-              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-[#0d131a]">
-                <FileKindIcon kind={meta.kind} />
-              </div>
+              <FileKindIcon kind={meta.kind} />
 
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="truncate text-sm font-medium text-slate-100">
-                    {fileName}
-                  </span>
-
-                  <span
-                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
-                      isInput
-                        ? "border border-sky-500/30 bg-sky-500/15 text-sky-300"
-                        : "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                    }`}
-                  >
-                    {meta.label}
-                  </span>
-                </div>
-
-                <p className="mt-1.5 text-xs text-slate-400">
+              <div className="project-file-info">
+                <div className="project-file-name" title={fileName}>{fileName}</div>
+                <div className="project-file-meta">
                   {meta.description}
-                </p>
+                  <span>{meta.label}</span>
+                </div>
               </div>
             </li>
           );
         })}
       </ul>
+      ) : (
+        <p className="project-file-empty">Files generated by your pipeline will appear here.</p>
+      )}
     </section>
   );
 }

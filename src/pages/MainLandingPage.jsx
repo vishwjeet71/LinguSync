@@ -12,9 +12,13 @@ import Settings from "./Settings";
 
 function Home() {
     return (
-        <div>
-            <h2>Welcome To LinguSync</h2>
-            <h3>Your Local Video Dubbing System</h3>
+        <div className="home-page">
+            <header className="home-welcome">
+                <div>
+                    <h1>Welcome to LinguSync</h1>
+                    <p>Your local video dubbing system</p>
+                </div>
+            </header>
             <Projects />
         </div>
     );

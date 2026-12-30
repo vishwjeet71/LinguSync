@@ -1,5 +1,5 @@
 import "./App.css";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 // components
 import useDisplayMessage from "./components/DisplayMessages";
@@ -14,27 +14,32 @@ import BackendLandingPage from "./pages/BackendLandingPage";
 
 function App() {
 
-  const [portNumber, setPortNumber] = useState(8000);
+  const portNumber = 8000;
   const [backendStatus, setBackendStatus] = useState(false);
+  const [username, setUsername] = useState("User");
 
   // messages
   const { currentMessage, setDisplayMessage } = useDisplayMessage();
+  const projectContext = useMemo(
+    () => ({ portNumber, setDisplayMessage, username }),
+    [portNumber, setDisplayMessage, username]
+  );
 
   return (
     <>
-      <ProjectContext.Provider value={
-        { portNumber, setDisplayMessage }
-      }>
+      <ProjectContext.Provider value={projectContext}>
         {backendStatus ? (<MainLandingPage />) : (
           <BackendLandingPage
             setBackendStatus={setBackendStatus}
-            setPortNumber={setPortNumber}
+            setUsername={setUsername}
           />
         )}
       </ProjectContext.Provider>
-      <div>
-        {currentMessage}
-      </div>
+      {currentMessage && (
+        <div className="toast-message" role="status" aria-live="polite">
+          {currentMessage}
+        </div>
+      )}
     </>
   );
 }

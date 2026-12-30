@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
-import { openUrl } from "@tauri-apps/plugin-opener";
-
 import logo from "../assets/logo.png";
 
 export default function About() {
     const [version, setVersion] = useState("Loading...");
-    const [updateError, setUpdateError] = useState("");
 
     useEffect(() => {
         getVersion()
@@ -17,20 +14,10 @@ export default function About() {
             });
     }, []);
 
-    const openUpdatesPage = async () => {
-        try {
-            await openUrl("https://github.com/vishwjeet71/LinguSync");
-            setUpdateError("");
-        } catch (error) {
-            console.error("Unable to open the LinguSync updates page:", error);
-            setUpdateError("Unable to open the updates page.");
-        }
-    };
-
     return (
         <section id="about" className="settings-about">
             <div className="settings-about-identity">
-                <img src={logo} alt="LinguSync Logo" className="settings-about-logo" />
+                <img className="settings-about-logo" src={logo} alt="LinguSync logo" />
                 <div>
                     <h2>LinguSync</h2>
                     <p>Your Local Translation Pipeline</p>
@@ -48,16 +35,6 @@ export default function About() {
                         LinguSync is a desktop application that generates multilingual
                         translated videos offline using local AI models.
                     </p>
-                    <button
-                        type="button"
-                        className="settings-update-button"
-                        onClick={openUpdatesPage}
-                    >
-                        Check for updates
-                    </button>
-                    {updateError && (
-                        <p className="settings-error" role="alert">{updateError}</p>
-                    )}
                 </div>
             </div>
         </section>

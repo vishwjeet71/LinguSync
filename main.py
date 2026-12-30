@@ -1,5 +1,6 @@
 # Standard Library
 import asyncio
+import getpass
 import logging
 import os
 import gc
@@ -105,7 +106,7 @@ class PipelineInput(BaseModel):
 
 @app.get("/lingusync")
 async def get_health():
-    return {"status": "ok"}
+    return {"status": "ok", "username": getpass.getuser()}
 
 
 @app.get("/system/paths")

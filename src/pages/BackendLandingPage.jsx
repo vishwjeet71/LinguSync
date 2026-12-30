@@ -1,17 +1,19 @@
 import GettingBackendReady from "../components/GettingBackendReady";
 
 export default function BackendLandingPage({
-    setPortNumber, setBackendStatus
+    setBackendStatus,
+    setUsername,
 }) {
 
     return (
-        <>
-            <div>
+        <main className="backend-state">
+            <div className="backend-state-card">
+                <span className="backend-state-mark" aria-hidden="true">L</span>
                 <GettingBackendReady
-                    setPortNumber={setPortNumber}
                     setBackendStatus={setBackendStatus}
+                    setUsername={setUsername}
                 />
             </div>
-        </>
+        </main>
     );
 }

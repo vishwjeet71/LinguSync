@@ -1,22 +1,44 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 // project context
 import { useProjectContext } from "../App";
 
-function Translation({ Input_file, project_id, setRefTrigger }) {
+function Translation({ Input_file, project_id, setRefTrigger, isComplete, isProcessing }) {
+    const [sourceLang, setSourceLang] = useState("hindi");
+    const [targetedLang, setTargetedLang] = useState("english");
+    const [isStarting, setIsStarting] = useState(false);
+    const { portNumber, setDisplayMessage } = useProjectContext();
 
-    if (Input_file) {
+    if (!Input_file) return null;
 
-        const [sourceLang, setSourceLang] = useState("hindi");
-        const [targetedLang, setTargetedLang] = useState("english");
+    const startTranslation = async () => {
+        setIsStarting(true);
+        try {
+            await handleStartTranslation({
+                portNumber,
+                project_id,
+                Input_file,
+                sourceLang,
+                targetedLang,
+                setDisplayMessage,
+                setRefTrigger,
+            });
+        } finally {
+            setIsStarting(false);
+        }
+    };
 
-        const { portNumber, setDisplayMessage } = useProjectContext();
-
-
-        return (
-            <div>
-                <div>
-                    <label>Source Language:</label>
+    return (
+        <section className="pipeline-card">
+            <h2>Translation pipeline</h2>
+            <ol className="pipeline-stages" aria-label="Translation stages">
+                {["Audio extraction", "Transcription", "Translation", "Voice synthesis", "Lip sync", "Final output"].map((stage) => (
+                    <li className={`pipeline-stage${isComplete ? " is-complete" : ""}`} key={stage}>{stage}</li>
+                ))}
+            </ol>
+            <div className="pipeline-form">
+                <label className="pipeline-field">
+                    Source language
                     <select value={sourceLang} onChange={(e) => setSourceLang(e.target.value)}>
                         <option value={"hindi"}>Hindi</option>
                         <option value={"english"}>English</option>
@@ -28,60 +50,71 @@ function Translation({ Input_file, project_id, setRefTrigger }) {
                         <option value={"french"}>French</option>
                         <option value={"japanese"}>Japanese</option>
                     </select>
-                </div>
-                <div>
-                    <label>Target Language:</label>
+                </label>
+                <label className="pipeline-field">
+                    Target language
                     <select value={targetedLang} onChange={(e) => setTargetedLang(e.target.value)}>
                         <option value={"english"}>English</option>
                         <option value={"chinese"}>Chinese</option>
                         <option value={"japanese"}>Japanese</option>
                         <option value={"korean"}>Korean</option>
                     </select>
+                </label>
+                <p className="pipeline-guidance">Verify the selected languages before starting to avoid unexpected translation output.</p>
+                <div className="pipeline-actions">
+                    <button
+                        className="start-button"
+                        type="button"
+                        onClick={startTranslation}
+                        disabled={isStarting || isProcessing}
+                    >
+                        {isStarting ? "Starting..." : isProcessing ? "Translation running" : "Start translation"}
+                    </button>
                 </div>
-                <h4>Please verify your selected languages before starting. Incorrect selections may result in unexpected translation output.</h4>
-                <button onClick={() => handleStartTranslatio({
-                    portNumber, project_id, Input_file, sourceLang, targetedLang, setDisplayMessage, setRefTrigger
-
-                })}>Start Translation</button>
             </div>
-        )
-    }
-}
-
-
-async function handleStartTranslatio({ portNumber, project_id, Input_file, sourceLang, targetedLang, setDisplayMessage, setRefTrigger }) {
-
-    const response = await fetch(
-        `http://localhost:${portNumber}/translate/project`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(
-                {
-                    "project_id": project_id,
-                    "input_audio_path": Input_file,
-                    "source_language": sourceLang,
-                    "target_language": targetedLang
-                })
-        }
+        </section>
     );
-    const data = await response.json();
-
-    if (!response.ok) {
-        console.error(data.CM);
-    }
-    setRefTrigger(c => c + 1);
-    setDisplayMessage(data.UM);
-    console.log(data.CM);
-
 }
 
 
-function TrackTranslationProcess({ processing_id, portNumber, setDisplayMessage }) {
+async function handleStartTranslation({
+    portNumber,
+    project_id,
+    Input_file,
+    sourceLang,
+    targetedLang,
+    setDisplayMessage,
+    setRefTrigger,
+}) {
+    try {
+        const response = await fetch(`http://localhost:${portNumber}/translate/project`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                project_id,
+                input_audio_path: Input_file,
+                source_language: sourceLang,
+                target_language: targetedLang,
+            }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.UM || "Unable to start translation.");
+        }
+
+        setDisplayMessage(data.UM || "Translation started.");
+        setRefTrigger((count) => count + 1);
+    } catch (error) {
+        console.error("Unable to start translation:", error);
+        setDisplayMessage(error instanceof Error ? error.message : "Unable to start translation.");
+    }
+}
+
+
+function TrackTranslationProcess({ processing_id, portNumber, setDisplayMessage, setRefTrigger }) {
 
     const [processData, setProcessData] = useState({});
+    const hasRefreshedProject = useRef(false);
 
     useEffect(() => {
         let shouldClose = false;
@@ -98,7 +131,16 @@ function TrackTranslationProcess({ processing_id, portNumber, setDisplayMessage 
 
         ws.onmessage = (event) => {
             if (!shouldClose) {
-                setProcessData(JSON.parse(event.data));
+                const data = JSON.parse(event.data);
+                setProcessData(data);
+
+                if (["Completed", "failed", "cancelled"].includes(data.status) && !hasRefreshedProject.current) {
+                    hasRefreshedProject.current = true;
+                    setDisplayMessage(data.error || (data.status === "Completed"
+                        ? "Translation completed successfully."
+                        : `Translation ${data.status}.`));
+                    setRefTrigger((count) => count + 1);
+                }
             }
         };
 
@@ -116,14 +158,14 @@ function TrackTranslationProcess({ processing_id, portNumber, setDisplayMessage 
     }, [processing_id, portNumber]);
 
     return (
-        <div>
-            <p>Working on your video</p>
-            <p>Hardware Type: {processData.hardware}</p>
-            <p>Inferencing on: {processData.inference_type}</p>
-            <p>Stage: {processData.current_working_task}</p>
-            <p>Status: {processData.status}</p>
-            {processData.error ? (<h3>Error: {processData.error}</h3>) : null}
-        </div>
+        <section className="translation-status" aria-live="polite">
+            <strong>Translation status</strong>
+            <p>Hardware: {processData.hardware || "Waiting for status"}</p>
+            <p>Inference: {processData.inference_type || "—"}</p>
+            <p>Current stage: {processData.current_working_task || "Connecting to pipeline"}</p>
+            <p>Status: {processData.status || "Connecting"}</p>
+            {processData.error ? <p className="translation-error">Error: {processData.error}</p> : null}
+        </section>
     )
 
 }

@@ -34,18 +34,21 @@ export default function ExportOutput({ outputFile, project_id, portNumber, setDi
     };
 
     return (
-        <div>
-            <p>Export & Download</p>
+        <section className="export-card">
+            <div>
+                <h2>Export &amp; download</h2>
             {!hasOutputFile && (
                 <p>Output file has not been generated yet. Start the pipeline or wait for it to finish.</p>
             )}
+            </div>
             <button
+                className="primary-button"
                 type="button"
                 onClick={handleExport}
                 disabled={!hasOutputFile || isExporting}
             >
-                {isExporting ? "Exporting..." : "Export Video"}
+                {isExporting ? "Exporting..." : "Export video"}
             </button>
-        </div>
+        </section>
     );
 }

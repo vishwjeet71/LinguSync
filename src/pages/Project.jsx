@@ -6,7 +6,6 @@ import { useProjectContext } from "../App";
 
 // Component
 import SelectInput from "../components/SelectInput";
-import { TrackTranslationProcess } from "../components/TranslationPipeline";
 
 export default function Project() {
 
@@ -19,6 +18,8 @@ export default function Project() {
     const [refTrigger, setRefTrigger] = useState(0);
 
     useEffect(() => {
+        const controller = new AbortController();
+
         const make_project_request = async () => {
 
             try {
@@ -27,7 +28,8 @@ export default function Project() {
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({ "project_id": id })
+                    body: JSON.stringify({ "project_id": id }),
+                    signal: controller.signal,
                 });
 
                 const response_data = await response.json();
@@ -48,7 +50,7 @@ export default function Project() {
 
                 }
             } catch (err) {
-
+                if (controller.signal.aborted) return;
                 setProjectData(false);
                 console.error(`Failed to Load data: ${err}`);
                 setDisplayMessage("Unable to load Project Details!");
@@ -57,7 +59,8 @@ export default function Project() {
         }
 
         make_project_request();
-    }, [refTrigger]);
+        return () => controller.abort();
+    }, [id, portNumber, refTrigger, setDisplayMessage]);
 
     if (projectData === "") {
         return (
@@ -78,12 +81,27 @@ export default function Project() {
     }
 
     return (
-        <div>
-            <div>
-                <button onClick={() => navigate("/")}>Back To Projects</button>
-                <h2>Project Name: {projectData.project_name || "unnamed project"} </h2>
-                <h3>Created: {projectData.created_at || ""}</h3>
-            </div>
+        <div className="project-page">
+            <nav className="project-breadcrumb" aria-label="Breadcrumb">
+                <button type="button" onClick={() => navigate("/")}>Projects</button>
+                <span aria-hidden="true">/</span>
+                <span>{projectData.project_name || "Unnamed project"}</span>
+            </nav>
+            <header className="project-page-heading">
+                <div>
+                    <h1>{projectData.project_name || "Unnamed project"}</h1>
+                    <p className="project-created">Created {projectData.created_at || "date unavailable"}</p>
+                </div>
+                <span className={`status-badge ${projectData.final_output ? "" : "is-neutral"}`}>
+                    {projectData.final_output
+                        ? "Ready to export"
+                        : projectData.processing_id
+                            ? "Processing"
+                            : projectData.input_video
+                                ? "Ready to start"
+                                : "Draft"}
+                </span>
+            </header>
             <div>
                 <SelectInput
                     portNumber={portNumber}
@@ -92,13 +110,9 @@ export default function Project() {
                     setDisplayMessage={setDisplayMessage}
                     setRefTrigger={setRefTrigger}
                     filesList={filesList}
-                    outputFile={outputFile} />
-            </div>
-            <div>
-                {projectData.processing_id ? <TrackTranslationProcess
-                processing_id={projectData.processing_id}
-                portNumber={portNumber}
-                setDisplayMessage={setDisplayMessage}/> : null}
+                    outputFile={outputFile}
+                    processingId={projectData.processing_id}
+                />
             </div>
         </div>
     );

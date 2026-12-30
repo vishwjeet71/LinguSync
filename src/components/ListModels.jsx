@@ -130,6 +130,8 @@ export default function ListModels({ modelsManifest, setNeedToRefresh }) {
 
         return () => {
             isMounted = false;
+            Object.values(sockets.current).forEach((socket) => socket.close());
+            sockets.current = {};
         };
 
     }, [portNumber, startTracking]);
@@ -207,33 +209,42 @@ export default function ListModels({ modelsManifest, setNeedToRefresh }) {
         selectedCategory === "all" || selectedCategory === category.id
     );
 
+    const filters = [
+        { id: "all", label: "All models" },
+        { id: "efficient", label: "Efficient models" },
+        { id: "performance", label: "Performance models" }
+    ];
+
     return (
-        <div>
-            <div role="group" aria-label="Filter models">
-                {[
-                    { id: "all", label: "All" },
-                    { id: "efficient", label: "Efficient" },
-                    { id: "performance", label: "Performance" }
-                ].map(option => (
-                    <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={selectedCategory === option.id}
-                        onClick={() => setSelectedCategory(option.id)}
-                    >
-                        {option.label}
-                    </button>
-                ))}
+        <div className="models-page-content">
+            <div className="models-filter-row">
+                <div className="segmented-tabs" role="group" aria-label="Filter models">
+                    {filters.map(option => (
+                        <button
+                            key={option.id}
+                            type="button"
+                            className="segment-button"
+                            aria-pressed={selectedCategory === option.id}
+                            onClick={() => setSelectedCategory(option.id)}
+                        >
+                            {option.label}
+                        </button>
+                    ))}
+                </div>
+                <span className="text-muted">Models are managed locally on this device</span>
             </div>
 
             {visibleCategories.map(category => (
                 category.models && Object.keys(category.models).length > 0 ? (
-                    <section key={category.id}>
-                        <h2>{category.label}</h2>
+                    <section className="models-category" key={category.id}>
+                        <div className="models-category-heading">
+                            <h2>{category.label}</h2>
+                            <span>{Object.keys(category.models).filter((key) => category.models[key]).length} models</span>
+                        </div>
                         <ModelBlock blockDetail={category.models} {...downloadProps} />
                     </section>
                 ) : selectedCategory !== "all" ? (
-                    <p key={category.id}>No {category.label.toLowerCase()} are available.</p>
+                    <p className="page-state" key={category.id}>No {category.label.toLowerCase()} are available.</p>
                 ) : null
             ))}
 
@@ -249,9 +260,14 @@ function ModelBlock({ blockDetail, ...downloadProps }) {
     const [requestFile, setRequestFile] = useState(null);
 
     const { stt, mt, tts } = blockDetail;
+    const models = [
+        ["stt", stt],
+        ["mt", mt],
+        ["tts", tts],
+    ].filter(([, model]) => model);
 
     return (
-        <>
+        <div className="model-grid">
             {requestFile && (
                 <FileRemovingWarning
                     requestFile={requestFile.fileName}
@@ -266,33 +282,16 @@ function ModelBlock({ blockDetail, ...downloadProps }) {
                 />
             )}
 
-            <h3>Speech To Text model</h3>
-            {stt ? (
+            {models.map(([modelType, modelDetails]) => (
                 <ModelCart
-                    modelDetails={stt}
+                    key={modelType}
+                    modelDetails={modelDetails}
+                    modelType={modelType}
                     setRequestFile={setRequestFile}
                     {...downloadProps}
                 />
-            ) : <p>Not implemented yet.</p>}
-
-            <h3>Machine Translation</h3>
-            {mt ? (
-                <ModelCart
-                    modelDetails={mt}
-                    setRequestFile={setRequestFile}
-                    {...downloadProps}
-                />
-            ) : <p>Not implemented yet.</p>}
-
-            <h3>Text To Speech</h3>
-            {tts ? (
-                <ModelCart
-                    modelDetails={tts}
-                    setRequestFile={setRequestFile}
-                    {...downloadProps}
-                />
-            ) : <p>Not implemented yet.</p>}
-        </>
+            ))}
+        </div>
     );
 }
 
@@ -307,11 +306,11 @@ function DownloadingBar({ downloads, onCancel }) {
     if (activeDownloads.length === 0) return null;
 
     return (
-        <section>
+        <section className="download-list">
             <h3>Downloads</h3>
 
             {activeDownloads.map(download => (
-                <div key={download.id}>
+                <div className="download-card" key={download.id}>
                     <p>
                         <strong>{download.filename}</strong>
                         {" "}({download.modelName})
@@ -320,10 +319,7 @@ function DownloadingBar({ downloads, onCancel }) {
                     <p>Status: {download.status}</p>
 
                     {download.total != null ? (
-                        <progress
-                            value={download.progress ?? 0}
-                            max="100"
-                        />
+                        <progress value={download.progress ?? 0} max="100" />
                     ) : (
                         <progress />
                     )}
@@ -339,7 +335,7 @@ function DownloadingBar({ downloads, onCancel }) {
                     </p>
 
                     {download.status === "downloading" && (
-                        <button onClick={() => onCancel(download.id)}>
+                        <button className="danger-button" onClick={() => onCancel(download.id)}>
                             Cancel
                         </button>
                     )}
@@ -373,10 +369,14 @@ function formatBytes(bytes) {
 
 function FileRemovingWarning({ requestFile, onConfirm, onCancel }) {
     return (
-        <div>
-            <p>Are you sure you want to remove "{requestFile}"?</p>
-            <button onClick={onConfirm}>Yes</button>
-            <button onClick={onCancel}>Cancel</button>
+        <div className="file-warning">
+            <div className="file-warning-card" role="dialog" aria-modal="true">
+                <p>Are you sure you want to remove <strong>{requestFile}</strong>?</p>
+                <div>
+                    <button onClick={onCancel}>Cancel</button>
+                    <button className="danger-button" onClick={onConfirm}>Remove file</button>
+                </div>
+            </div>
         </div>
     );
 }

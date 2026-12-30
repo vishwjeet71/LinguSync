@@ -11,6 +11,7 @@ import { useProjectContext } from "../App";
 export default function ModelsManagerPage() {
     const [modelData, setModelData] = useState(null);
     const [needToRefresh, setNeedToRefresh] = useState(0);
+    const [loadError, setLoadError] = useState("");
 
     const { setDisplayMessage } = useProjectContext();
 
@@ -18,6 +19,7 @@ export default function ModelsManagerPage() {
         const loadModelData = async () => {
 
             try {
+                setLoadError("");
 
                 const fileExists = await exists('models_manifest.json', {
                     baseDir: BaseDirectory.AppData
@@ -42,31 +44,50 @@ export default function ModelsManagerPage() {
                     console.log("models_manifest.json found in AppData.");
 
                     const currentDataText = await readTextFile("models_manifest.json", { baseDir: BaseDirectory.AppData });
-                    const currentJsonData = await JSON.parse(currentDataText);
+                    const currentJsonData = JSON.parse(currentDataText);
 
                     setModelData(currentJsonData);
                 }
 
             } catch (error) {
                 console.error("Failed to process model data:", error);
-                setModelData("Failed to load data.");
+                setLoadError("Model data could not be loaded. Check the local model manifest and try again.");
 
             }
         }
 
         loadModelData();
-    }, [needToRefresh]);
+    }, [needToRefresh, setDisplayMessage]);
 
     return (
-        <>
-            <h1>Manage models</h1>
-            {modelData ? (
+        <section className="models-page">
+            <header className="page-heading models-heading">
+                <div className="page-heading-copy">
+                    <h1>Manage models</h1>
+                    <p>Manage and verify local AI models for the translation pipeline</p>
+                </div>
+                <div className="models-summary">
+                    <strong>Local model storage</strong>
+                    <span>Model files are stored on this device</span>
+                    <button type="button" onClick={() => setNeedToRefresh((count) => count + 1)}>
+                        Refresh model status
+                    </button>
+                </div>
+            </header>
+
+            {loadError ? (
+                <div className="page-state" role="alert">
+                    <h2>Unable to load models</h2>
+                    <p>{loadError}</p>
+                    <button type="button" onClick={() => setNeedToRefresh((count) => count + 1)}>Try again</button>
+                </div>
+            ) : modelData ? (
                 <>
                     <ListModels modelsManifest={modelData} setNeedToRefresh={setNeedToRefresh} />
                 </>
             ) : (
-                <p>Loading your data...</p>
+                <p className="page-state">Loading your model data...</p>
             )}
-        </>
+        </section>
     );
 }

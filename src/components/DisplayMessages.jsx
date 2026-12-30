@@ -1,17 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export default function useDisplayMessage(displayTime = 5000) {
     const [messageQueue, setMessageQueue] = useState([]);
     const [currentMessage, setCurrentMessage] = useState("");
 
-    const setDisplayMessage = (message) => {
+    const setDisplayMessage = useCallback((message) => {
         if (!message) return;
 
         setMessageQueue((prevQueue) => [
             ...prevQueue,
             message
         ]);
-    };
+    }, []);
 
     useEffect(() => {
         // Don't start another message while one is already displayed

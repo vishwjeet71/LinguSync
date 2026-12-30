@@ -3,9 +3,9 @@ import Sidebar from "../components/Sidebar";
 
 export default function Layout() {
     return (
-        <div>
+        <div className="app-frame">
             <Sidebar />
-            <main>
+            <main className="app-main">
                 <Outlet />
             </main>
         </div>
