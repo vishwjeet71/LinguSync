@@ -8,6 +8,7 @@ export default function ListModels({ modelsManifest, setNeedToRefresh }) {
 
     // { downloadId: downloadStatus }
     const [downloads, setDownloads] = useState({});
+    const [selectedCategory, setSelectedCategory] = useState("all");
     const sockets = useRef({});
 
 
@@ -198,24 +199,43 @@ export default function ListModels({ modelsManifest, setNeedToRefresh }) {
         setDisplayMessage
     };
 
-    const em = modelsManifest.efficient;
-    const pm = modelsManifest.performance;
+    const categories = [
+        { id: "efficient", label: "Efficient Models", models: modelsManifest.efficient },
+        { id: "performance", label: "Performance Models", models: modelsManifest.performance }
+    ];
+    const visibleCategories = categories.filter(category =>
+        selectedCategory === "all" || selectedCategory === category.id
+    );
 
     return (
         <div>
-            {em && Object.keys(em).length > 0 && (
-                <>
-                    <h2>Efficient Models</h2>
-                    <ModelBlock blockDetail={em} {...downloadProps} />
-                </>
-            )}
+            <div role="group" aria-label="Filter models">
+                {[
+                    { id: "all", label: "All" },
+                    { id: "efficient", label: "Efficient" },
+                    { id: "performance", label: "Performance" }
+                ].map(option => (
+                    <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={selectedCategory === option.id}
+                        onClick={() => setSelectedCategory(option.id)}
+                    >
+                        {option.label}
+                    </button>
+                ))}
+            </div>
 
-            {pm && Object.keys(pm).length > 0 && (
-                <>
-                    <h2>Performance Models</h2>
-                    <ModelBlock blockDetail={pm} {...downloadProps} />
-                </>
-            )}
+            {visibleCategories.map(category => (
+                category.models && Object.keys(category.models).length > 0 ? (
+                    <section key={category.id}>
+                        <h2>{category.label}</h2>
+                        <ModelBlock blockDetail={category.models} {...downloadProps} />
+                    </section>
+                ) : selectedCategory !== "all" ? (
+                    <p key={category.id}>No {category.label.toLowerCase()} are available.</p>
+                ) : null
+            ))}
 
             <DownloadingBar
                 downloads={downloads}

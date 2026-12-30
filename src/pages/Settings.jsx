@@ -201,14 +201,22 @@ export default function Settings() {
                         </div>
                         <h3 className="settings-subheading">Installed models</h3>
                         <div className="settings-status-list">
-                            {details.models.map((model) => (
-                                <StatusRow
-                                    key={model.name}
-                                    name={model.name}
-                                    available={model.ready}
-                                    version={model.ready ? "Ready" : "Not downloaded"}
-                                />
-                            ))}
+                            {Object.values(details.model_manifest)
+                                .flatMap((models) => Object.values(models))
+                                .map((model) => {
+                                    const requiredFiles = Object.values(model.requiredFiles ?? {});
+                                    const ready = requiredFiles.length > 0
+                                        && requiredFiles.every(Boolean);
+
+                                    return (
+                                        <div key={model.name}>
+                                            <span aria-label={ready ? "Ready" : "Not ready"}>
+                                                {ready ? "✓" : "✗"}
+                                            </span>{" "}
+                                            {model.name}
+                                        </div>
+                                    );
+                                })}
                         </div>
                     </SettingsCard>
                 </div>

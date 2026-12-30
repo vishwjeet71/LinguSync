@@ -1,5 +1,6 @@
 import ctypes
 import importlib.util
+import json
 import os
 import platform
 import shutil
@@ -10,25 +11,6 @@ import av
 import torch
 
 from backend.appDataBase.ApplicationSql import app_data_path
-
-
-MODEL_DETAILS = (
-    {
-        "name": "Whisper Small",
-        "directory": "whisper-small",
-        "files": ("config.json", "tokenizer.json", "model.safetensors"),
-    },
-    {
-        "name": "NLLB-200 1.3B",
-        "directory": "nllb-200-1.3B",
-        "files": ("config.json", "tokenizer.json", "pytorch_model.bin"),
-    },
-    {
-        "name": "OuteTTS 0.2 500M",
-        "directory": "OuteTTS-0.2-500M",
-        "files": ("config.json", "tokenizer.json", "model.safetensors", "decoder_model.pt"),
-    },
-)
 
 
 def get_memory_details():
@@ -94,22 +76,10 @@ def get_ffmpeg_version():
     return result.stdout.splitlines()[0].removeprefix("ffmpeg version ").split(" ")[0]
 
 
-def get_model_details():
-    models_directory = Path(app_data_path) / "models"
-    models = []
-
-    for model in MODEL_DETAILS:
-        model_directory = models_directory / model["directory"]
-        ready = all((model_directory / name).is_file() for name in model["files"])
-        models.append(
-            {
-                "name": model["name"],
-                "ready": ready,
-                "path": str(model_directory),
-            }
-        )
-
-    return models
+def get_model_manifest():
+    manifest_path = Path(app_data_path) / "models_manifest.json"
+    with manifest_path.open("r", encoding="utf-8") as manifest_file:
+        return json.load(manifest_file)
 
 
 def get_system_details():
@@ -127,7 +97,7 @@ def get_system_details():
     gpu_name = torch.cuda.get_device_name(0) if cuda_supported else None
     gpu_memory = torch.cuda.get_device_properties(0).total_memory if cuda_supported else None
     disk = shutil.disk_usage(app_data_path)
-    models = get_model_details()
+    model_manifest = get_model_manifest()
     ffmpeg_version = get_ffmpeg_version()
     whisper_available = importlib.util.find_spec("whisper") is not None
 
@@ -194,7 +164,7 @@ def get_system_details():
                 "version": "Installed" if whisper_available else None,
             },
         ],
-        "models": models,
+        "model_manifest": model_manifest,
         "pipeline": {
             "speech_to_text": "Whisper Small",
             "translation": "NLLB-200 1.3B",
