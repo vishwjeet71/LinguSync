@@ -114,7 +114,10 @@ export default function SelectInput({ portNumber, project_id, Input_file, setDis
             />
             <ProjectFilesPreviewSection filesList={filesList} />
             <Translation Input_file={Input_file} project_id={project_id} setRefTrigger={setRefTrigger} />
-            <ExportOutput />
+            <ExportOutput outputFile={outputFile}
+                project_id={project_id}
+                portNumber={portNumber}
+                setDisplayMessage={setDisplayMessage} />
         </div>
     );
 }
