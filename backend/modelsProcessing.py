@@ -46,13 +46,12 @@ class TranslationPipeline:
         self.translation_tasks = {}
         self.model = None
 
+        if os.path.exists():
+            logger.info(f"Models directory does not exist: {self.sys_models_dir}")
+
         # Prevent concurrent pipelines from using the shared model.
         self._pipeline_lock = asyncio.Lock()
-
-        if not os.path.exists(self.sys_models_dir):
-            raise FileNotFoundError(
-                f"Models directory does not exist: {self.sys_models_dir}"
-            )
+        os.makedirs(self.sys_models_dir, exist_ok=True)
 
         if self.ht not in ("e", "p"):
             raise ValueError("hardware_type must be either 'e' or 'h'")

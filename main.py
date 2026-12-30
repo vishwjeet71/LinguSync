@@ -131,6 +131,7 @@ async def save_project(body: SaveProject, response: Response):
     now = datetime.now()
 
     try:
+
         result = add_sql_data(
             table_name="projects",
             data={
@@ -140,6 +141,10 @@ async def save_project(body: SaveProject, response: Response):
         )
 
         if result:
+
+            project_dir = Path(app_data_path) / "projects" / body.project_name
+            project_dir.mkdir(parents=True, exist_ok=True)
+
             return {
                 "CM": "Project created successfully.",
                 "UM": "Project created successfully!",
