@@ -42,6 +42,7 @@ from backend.resourcesManagement import (
 )
 from backend.modelsProcessing import TranslationPipeline
 from backend.mediaPreview import create_browser_preview
+from backend.systemDetail import get_system_details
 
 logger = logging.getLogger(__name__)
 
@@ -662,4 +663,18 @@ async def cancel_task(task_id: str, response: Response):
     return {
         "CM": f"Unable to cancel task '{task_id}'. Task not found or already finished.",
         "UM": "Unable to cancel translation.",
+    }
+
+
+@app.post("project/{project_id/export/file}")
+async def export_file(project_id: int, response: Response):
+    ...
+
+
+@app.get("/about/system")
+async def about_system():
+    details = await asyncio.to_thread(get_system_details)
+    return {
+        "CM": "System details loaded successfully.",
+        "UM": details,
     }
