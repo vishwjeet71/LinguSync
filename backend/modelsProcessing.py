@@ -46,7 +46,7 @@ class TranslationPipeline:
         self.translation_tasks = {}
         self.model = None
 
-        if os.path.exists():
+        if not os.path.exists(self.sys_models_dir):
             logger.info(f"Models directory does not exist: {self.sys_models_dir}")
 
         # Prevent concurrent pipelines from using the shared model.
