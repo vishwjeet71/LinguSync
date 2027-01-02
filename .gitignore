@@ -39,3 +39,4 @@ __pycache__
 # pipeline 2
 
 inference_engine/pipeline 2/Input_clip.mp4
+inference_engine/pipeline 2/input.mp3
